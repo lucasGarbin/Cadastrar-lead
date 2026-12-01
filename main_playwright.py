@@ -2,6 +2,9 @@ import os
 from dotenv import load_dotenv
 from cnpj_api_fast import CNPJApi
 import time
+
+# Segundos de pausa para escolher 'Criado Por' manualmente (0 = sem pausa)
+PAUSA_CRIADO_POR = 1
 from playwright.sync_api import sync_playwright
 
 
@@ -22,12 +25,13 @@ def criar_leads_playwright(dados_empresas, sistema_url, email, senha, cnpjs_proc
     with sync_playwright() as p:
         # Inicia navegador com contexto persistente
         print("\nIniciando navegador...")
-        browser = p.chromium.launch(headless=False, slow_mo=40)
+        browser = p.chromium.launch(headless=False, slow_mo=0)
         context = browser.new_context(
             viewport={'width': 1920, 'height': 1080},
             user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
         )
         page = context.new_page()
+        page.set_default_timeout(4000)  # campo ausente não trava mais 30s
         
         try:
             # Login e navegação 100% MANUAL
@@ -103,7 +107,7 @@ def criar_leads_playwright(dados_empresas, sistema_url, email, senha, cnpjs_proc
                                 # Última tentativa: procura qualquer botão com "Novo"
                                 page.click('button:has-text("Novo")', timeout=3000)
                     
-                    page.wait_for_timeout(500)  # Reduzido de 1500 para 500
+                    page.wait_for_timeout(0)  # Reduzido de 1500 para 500
                     print("  ✓ Formulário aberto")
                     
                     # Aguarda o formulário aparecer
@@ -117,7 +121,7 @@ def criar_leads_playwright(dados_empresas, sistema_url, email, senha, cnpjs_proc
                     # Preenche nome
                     try:
                         page.fill('input[placeholder="Nome da empresa"]', str(dados.get('nome', '')))
-                        page.wait_for_timeout(200)  # Reduzido de 300 para 200
+                        page.wait_for_timeout(0)  # Reduzido de 300 para 200
                     except:
                         pass
                     
@@ -134,12 +138,12 @@ def criar_leads_playwright(dados_empresas, sistema_url, email, senha, cnpjs_proc
                     
                     try:
                         page.fill('input[placeholder="contato@empresa.com"]', str(email_valor))
-                        page.wait_for_timeout(200)
+                        page.wait_for_timeout(0)
                         print(f"    ✓ Email preenchido")
                     except Exception as e1:
                         try:
                             page.fill('input[type="email"]', str(email_valor))
-                            page.wait_for_timeout(100)
+                            page.wait_for_timeout(0)
                             print(f"    ✓ Email preenchido (type=email)")
                         except Exception as e2:
                             print(f"    ✗ ERRO ao preencher email: {e2}")
@@ -149,12 +153,12 @@ def criar_leads_playwright(dados_empresas, sistema_url, email, senha, cnpjs_proc
                     if telefone_valor and str(telefone_valor).strip() != '' and str(telefone_valor).lower() != 'none':
                         try:
                             page.fill('input[placeholder="(11) 99999-9999"]', str(telefone_valor))
-                            page.wait_for_timeout(100)
+                            page.wait_for_timeout(0)
                             print(f"    ✓ Telefone preenchido: {telefone_valor}")
                         except:
                             try:
                                 page.fill('input[type="tel"]', str(telefone_valor))
-                                page.wait_for_timeout(100)
+                                page.wait_for_timeout(0)
                                 print(f"    ✓ Telefone preenchido: {telefone_valor}")
                             except:
                                 print(f"    ⚠ Não conseguiu preencher telefone")
@@ -164,14 +168,14 @@ def criar_leads_playwright(dados_empresas, sistema_url, email, senha, cnpjs_proc
                     # Preenche CNPJ
                     try:
                         page.fill('input[placeholder="12.345.678/0001-90"]', str(dados.get('cnpj', '')))
-                        page.wait_for_timeout(100)  # Reduzido
+                        page.wait_for_timeout(0)  # Reduzido
                     except:
                         pass
                     
                     # Preenche CEP (importante: pode buscar endereço automaticamente)
                     try:
                         page.fill('input[placeholder="12345-678"]', str(dados.get('cep', '')))
-                        page.wait_for_timeout(400)  # Reduzido de 800 para 400
+                        page.wait_for_timeout(300)  # Reduzido de 800 para 400
                     except:
                         pass
                     
@@ -180,12 +184,12 @@ def criar_leads_playwright(dados_empresas, sistema_url, email, senha, cnpjs_proc
                     if logradouro_valor and str(logradouro_valor).strip() != '' and str(logradouro_valor).lower() != 'none':
                         try:
                             page.fill('input[placeholder="Rua das Flores"]', str(logradouro_valor))
-                            page.wait_for_timeout(300)
+                            page.wait_for_timeout(0)
                             print(f"    ✓ Logradouro preenchido")
                         except:
                             try:
                                 page.fill('input[name="logradouro"]', str(logradouro_valor))
-                                page.wait_for_timeout(300)
+                                page.wait_for_timeout(0)
                                 print(f"    ✓ Logradouro preenchido")
                             except:
                                 print(f"    ⚠ Não conseguiu preencher logradouro")
@@ -195,44 +199,44 @@ def criar_leads_playwright(dados_empresas, sistema_url, email, senha, cnpjs_proc
                     # Preenche bairro
                     try:
                         page.fill('input[placeholder="Centro"]', str(dados.get('bairro', '')))
-                        page.wait_for_timeout(300)
+                        page.wait_for_timeout(0)
                     except:
                         try:
                             page.fill('input[name="bairro"]', str(dados.get('bairro', '')))
-                            page.wait_for_timeout(300)
+                            page.wait_for_timeout(0)
                         except:
                             pass
                     
                     # Preenche cidade
                     try:
                         page.fill('input[placeholder="São Paulo"]', str(dados.get('cidade', '')))
-                        page.wait_for_timeout(300)
+                        page.wait_for_timeout(0)
                     except:
                         try:
                             page.fill('input[name="cidade"]', str(dados.get('cidade', '')))
-                            page.wait_for_timeout(300)
+                            page.wait_for_timeout(0)
                         except:
                             pass
                     
                     # Preenche UF
                     try:
                         page.fill('input[placeholder="SP"]', str(dados.get('uf', '')))
-                        page.wait_for_timeout(300)
+                        page.wait_for_timeout(0)
                     except:
                         try:
                             page.fill('input[name="uf"]', str(dados.get('uf', '')))
-                            page.wait_for_timeout(300)
+                            page.wait_for_timeout(0)
                         except:
                             pass
                     
                     # Preenche complemento
                     try:
                         page.fill('input[placeholder="Apt 123, Bloco A, etc."]', str(dados.get('complemento', '')))
-                        page.wait_for_timeout(300)
+                        page.wait_for_timeout(0)
                     except:
                         try:
                             page.fill('input[name="complemento"]', str(dados.get('complemento', '')))
-                            page.wait_for_timeout(300)
+                            page.wait_for_timeout(0)
                         except:
                             pass
                     
@@ -275,65 +279,59 @@ def criar_leads_playwright(dados_empresas, sistema_url, email, senha, cnpjs_proc
                     print("\n" + "="*50)
                     print("SELECIONE O 'CRIADO POR' MANUALMENTE AGORA")
                     print("="*50)
-                    print("Aguardando 2 segundos...")
-                    for i in range(2, 0, -1):
-                        print(f"  {i}...")
+                    print(f"Aguardando {PAUSA_CRIADO_POR}s...")
+                    for _ in range(PAUSA_CRIADO_POR):
                         page.wait_for_timeout(1000)
                     
                     # Clica em Criar Lead
                     print("\n  → Clicando em 'Criar Lead'...")
-                    page.wait_for_timeout(500)
+                    page.wait_for_timeout(0)
                     
+                    clicou = False
                     try:
-                        clicou = False
-                        
-                        # Método 1: JavaScript procurando pelo texto
-                        try:
-                            print("    Tentando com JavaScript...")
-                            resultado = page.evaluate('''
-                                const botoes = Array.from(document.querySelectorAll('button'));
-                                const botao = botoes.find(b => b.textContent.includes('Criar Lead') || b.textContent.includes('Criar'));
-                                if (botao) {
-                                    botao.click();
-                                    // return 'clicou'; // Removendo return ilegal
-                                }
-                                // return 'nao_encontrou';
-                            ''')
-                            clicou = True # Assume que clicou se não deu erro
-                            print("    ✓ Chamou clique via JavaScript")
-                        except Exception as e:
-                            print(f"    JavaScript falhou: {e}")
-                        
-                        # Método 2: Playwright normal
-                        if not clicou:
-                            try:
-                                print("    Tentando: button:has-text('Criar Lead')")
-                                page.click('button:has-text("Criar Lead")', timeout=5000)
-                                clicou = True
-                                print("    ✓ Clicou!")
-                            except Exception as e:
-                                print(f"    Falhou: {e}")
-                        
-                        # Método 3: Só "Criar"
-                        if not clicou:
-                            try:
-                                print("    Tentando: text=Criar Lead")
-                                page.click('text=Criar Lead', timeout=5000)
-                                clicou = True
-                                print("    ✓ Clicou!")
-                            except Exception as e:
-                                print(f"    Falhou: {e}")
-                        
-                        if not clicou:
-                            print("\n  ⚠ Não conseguiu clicar automaticamente")
-                            print("  Clique manualmente no botão 'Criar Lead' agora...")
-                            for i in range(5, 0, -1):
-                                print(f"    {i}...")
-                                page.wait_for_timeout(1000)
+                        # Espera o botão aparecer e ficar habilitado (ex.: CEP terminando de carregar)
+                        botao = page.get_by_role("button", name="Criar Lead", exact=True)
+                        botao.wait_for(state="visible", timeout=5000)
+                        for _ in range(100):
+                            if botao.is_enabled():
+                                break
+                            page.wait_for_timeout(100)
+                        botao.scroll_into_view_if_needed()
+                        botao.click(timeout=5000)
+                        clicou = True
+                        print("    ✓ Clicou em 'Criar Lead'")
                     except Exception as e:
-                        print(f"    Erro geral: {e}")
-                    
-                    page.wait_for_timeout(1000) # Reduzido de 3000 para 1000
+                        print(f"    Clique normal falhou: {e}")
+
+                    if not clicou:
+                        try:
+                            page.click('button:has-text("Criar Lead")', timeout=5000, force=True)
+                            clicou = True
+                            print("    ✓ Clicou (force)")
+                        except Exception as e:
+                            print(f"    Clique force falhou: {e}")
+
+                    if not clicou:
+                        try:
+                            ok = page.evaluate("""() => {
+                                const b = [...document.querySelectorAll('button')]
+                                    .find(b => b.textContent.trim() === 'Criar Lead');
+                                if (b) { b.click(); return true; }
+                                return false;
+                            }""")
+                            clicou = bool(ok)
+                            print("    ✓ Clicou (JS)" if clicou else "    ✗ Botão não encontrado via JS")
+                        except Exception as e:
+                            print(f"    JS falhou: {e}")
+
+                    if not clicou:
+                        print("\n  ⚠ Não conseguiu clicar automaticamente")
+                        print("  Clique manualmente no botão 'Criar Lead' agora...")
+                        for t in range(5, 0, -1):
+                            print(f"    {t}...")
+                            page.wait_for_timeout(1000)
+
+                    page.wait_for_timeout(300) # Reduzido de 3000 para 1000
                     print(f"  ✓ Lead criada!")
                     
                     # Salva o CNPJ como processado
@@ -344,7 +342,7 @@ def criar_leads_playwright(dados_empresas, sistema_url, email, senha, cnpjs_proc
                     
                     # Aguarda o sistema voltar automaticamente para a lista
                     print("  → Aguardando retorno automático para lista...")
-                    page.wait_for_timeout(500)  # Reduzido de 1000 para 500
+                    page.wait_for_timeout(0)  # Reduzido de 1000 para 500
                     
                     # Aguarda o botão "Novo Lead" aparecer novamente
                     try:
